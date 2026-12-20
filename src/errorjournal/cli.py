@@ -1,106 +1,79 @@
-import typer
-import subprocess
 import sys
-import os
-import shlex
-import time
 from datetime import datetime
 
-from errorjournal.db import insert_run, recent_runs
+import typer
 
-app = typer.Typer()
+from errorjournal import db, stats
+from errorjournal.parsers import parse_errors
+from errorjournal.runner import run_and_log
 
-def guess_target_file(args: list[str]) -> str | None:
-    """Finds the first argument that is an existing file"""
-    for arg in args:
-        if not arg.startswith("-") and os.path.isfile(arg):
-            return os.path.abspath(arg)
-    return None
+app = typer.Typer(add_completion=False, help="Error Journal: learn from your own mistakes.")
+
+KNOWN_SUBCOMMANDS = {"run", "log", "stats", "reparse"}
+
 
 @app.command("run", context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
-def main_command(ctx: typer.Context):
-    """Runs the command and saves the result in database."""
-    program_args = ctx.args
-
-    if not program_args:
+def run_command(ctx: typer.Context):
+    """Run a command and log it. `ej python hw.py` is shorthand for `ej run python hw.py`."""
+    if not ctx.args:
         print("Error: No command provided to ej.", file=sys.stderr)
         raise typer.Exit(code=1)
+    raise typer.Exit(code=run_and_log(ctx.args))
 
-    captured_errors = []
-
-    started_at = datetime.now().astimezone().isoformat()
-    command_str = shlex.join(program_args)
-    target_file = guess_target_file(program_args)
-
-    start_time = time.monotonic()
-    return_code = 0
-
-    try:
-        with subprocess.Popen(
-            program_args,
-            stderr=subprocess.PIPE,
-            encoding="utf-8",
-            errors="replace",
-            shell=False
-        ) as proc:
-            if proc.stderr:
-                for line in proc.stderr:
-                    sys.stderr.write(line)
-                    sys.stderr.flush()
-                    captured_errors.append(line)
-            return_code = proc.wait()
-
-    except KeyboardInterrupt:
-        return_code = 130
-        sys.stderr.write("\nProcess interrupted by user.\n")
-        sys.stderr.flush()
-    
-    except FileNotFoundError:
-        print(f"Error: Command '{program_args[0]}' not found.", file=sys.stderr)
-        return_code = 127
-
-    finally:
-        end_time = time.monotonic()
-        duration_ms = int((end_time - start_time) * 1000)
-        full_error_log = "".join(captured_errors)
-
-        insert_run(
-            started_at=started_at,
-            command=command_str,
-            target_file=target_file,
-            exit_code=return_code,
-            duration_ms=duration_ms,
-            stderr=full_error_log
-        )
-
-    raise typer.Exit(code=return_code)
 
 @app.command("log")
-def log_command(limit: int = typer.Option(20, "--limit", "-n", help="Number of records to display")):
-    """Displays a list of recent runs from the database."""
-    runs = recent_runs(limit)
-    
+def log_command(limit: int = typer.Option(20, "--limit", "-n", help="Number of runs to show")):
+    """Show recent runs."""
+    runs = db.recent_runs(limit)
     if not runs:
         print("No runs yet.")
         return
+    for r in runs:
+        when = datetime.fromisoformat(r["started_at"]).strftime("%m-%d %H:%M")
+        status = "OK " if r["exit_code"] == 0 else "ERR"
+        label = r["error_type"] or "-"
+        print(f"{r['id']:>4}  {when}  {status}  {label:<28} {r['duration_ms']:>7}ms  {r['command']}")
 
-    for run in runs:
-        dt = datetime.fromisoformat(run["started_at"])
-        formatted_time = dt.strftime("%m-%d %H:%M")
-        
-        status = "OK " if run["exit_code"] == 0 else "ERR"
-        duration_str = f"{run['duration_ms']}ms"
-        print(f"{run['id']:>4}  {formatted_time}  {status}  {duration_str:>7}  {run['command']}")
+
+@app.command("stats")
+def stats_command():
+    """Your most common errors and how long they take to fix."""
+    s = stats.summary()
+    if s["total"] == 0:
+        print("No runs yet. Try: ej python your_script.py")
+        return
+    pct = round(100 * s["failed"] / s["total"])
+    print(f"Runs: {s['total']} total, {s['failed']} failed ({pct}%)\n")
+
+    print("Most common errors")
+    if not s["top_errors"]:
+        print("  none parsed yet (try: ej reparse)")
+    for error_type, language, n in s["top_errors"]:
+        print(f"  {error_type:<28} {language:<7} {n:>4}")
+
+    print("\nTime to fix (first failure -> next clean run of the same file)")
+    if not s["fix_times"]:
+        print("  no fixed errors yet")
+    for error_type, n, avg in s["fix_times"]:
+        print(f"  {error_type:<28} {n:>3} fixes   avg {stats.format_duration(avg)}")
+    if s["unresolved"]:
+        print(f"\n{s['unresolved']} file(s) still failing with no clean run since.")
+
+
+@app.command("reparse")
+def reparse_command():
+    """Parse failed runs that were logged before error parsing existed."""
+    runs, found = db.reparse_unparsed_runs(parse_errors)
+    print(f"Parsed {runs} run(s), found {found} error(s).")
+
 
 def main():
-    known_subcommands = {"run", "log"}
-
+    # `ej python hw.py` means "run it": anything that isn't a subcommand or a flag.
     args = sys.argv[1:]
-
-    if args and args[0] not in known_subcommands and not args[0].startswith("-"):
+    if args and args[0] not in KNOWN_SUBCOMMANDS and not args[0].startswith("-"):
         sys.argv.insert(1, "run")
-
     app()
+
 
 if __name__ == "__main__":
     main()

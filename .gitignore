@@ -182,3 +182,5 @@ cython_debug/
 
 hw.py
 .hw.py
+
+dist/

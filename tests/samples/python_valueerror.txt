@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    int('abc')
+    ~~~^^^^^^^
+ValueError: invalid literal for int() with base 10: 'abc'

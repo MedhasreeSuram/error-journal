@@ -1,0 +1,6 @@
+scratch\Symbol.java:3: error: cannot find symbol
+        System.out.println(y);
+                           ^
+  symbol:   variable y
+  location: class Symbol
+1 error

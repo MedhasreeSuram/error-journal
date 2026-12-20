@@ -1,0 +1,4 @@
+  File "<string>", line 1
+    print('hi'
+         ^
+SyntaxError: '(' was never closed

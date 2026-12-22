@@ -1,15 +1,19 @@
 import sys
+import webbrowser
+from contextlib import closing
 from datetime import datetime
+from pathlib import Path
+from typing import Optional
 
 import typer
 
-from errorjournal import db, stats
+from errorjournal import dashboard, db, stats, tips
 from errorjournal.parsers import parse_errors
 from errorjournal.runner import run_and_log
 
 app = typer.Typer(add_completion=False, help="Error Journal: learn from your own mistakes.")
 
-KNOWN_SUBCOMMANDS = {"run", "log", "stats", "reparse"}
+KNOWN_SUBCOMMANDS = {"run", "log", "stats", "reparse", "dashboard", "tips"}
 
 
 @app.command("run", context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
@@ -67,8 +71,36 @@ def reparse_command():
     print(f"Parsed {runs} run(s), found {found} error(s).")
 
 
+@app.command("dashboard")
+def dashboard_command(
+    output: Optional[Path] = typer.Option(None, "--output", "-o", help="Where to write the HTML file"),
+    open_browser: bool = typer.Option(True, "--open/--no-open", help="Open it in your browser"),
+):
+    """Build an HTML dashboard of your error history."""
+    path = dashboard.write_dashboard(output)
+    print(f"Dashboard written to {path}")
+    if open_browser:
+        webbrowser.open(path.resolve().as_uri())
+
+
+@app.command("tips")
+def tips_command(
+    error_type: Optional[str] = typer.Argument(None, help="e.g. IndexError (default: your most frequent)"),
+):
+    """Hints and a practice snippet for an error type."""
+    count = None
+    if error_type is None:
+        conn = db.get_connection()
+        with closing(conn):
+            top = stats.top_errors(conn, 1)
+        if not top:
+            print("No errors logged yet. Run some code through ej, or try: ej tips IndexError")
+            return
+        error_type, _, count = top[0]
+    print(tips.render(error_type, tips.get_tip(error_type), count))
+
+
 def main():
-    # `ej python hw.py` means "run it": anything that isn't a subcommand or a flag.
     args = sys.argv[1:]
     if args and args[0] not in KNOWN_SUBCOMMANDS and not args[0].startswith("-"):
         sys.argv.insert(1, "run")

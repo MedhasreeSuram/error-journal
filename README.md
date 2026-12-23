@@ -12,6 +12,7 @@ shows you your patterns.
 > "Your average time-to-fix for TypeError is 11m 0s."
 > "Your failure rate is 30% lower before 8pm."
 
+![Demo](https://raw.githubusercontent.com/MedhasreeSuram/error-journal/main/docs/demo.gif)
 ![Dashboard](https://raw.githubusercontent.com/MedhasreeSuram/error-journal/main/docs/dashboard1.png)
 ![Dashboard](https://raw.githubusercontent.com/MedhasreeSuram/error-journal/main/docs/dashboard2.png)
 

@@ -36,7 +36,7 @@ def test_stats_reports_counts_and_fix_times(tmp_path):
     out = runner.invoke(app, ["stats"]).output
     assert "2 total, 1 failed" in out
     assert "IndexError" in out
-    assert "1 fixes" in out
+    assert "1 fix " in out
 
 
 def test_main_treats_unknown_first_word_as_a_program(monkeypatch):
@@ -52,3 +52,9 @@ def test_main_keeps_real_subcommands(monkeypatch):
     with pytest.raises(SystemExit):
         main()
     assert sys.argv[1] == "log"
+
+
+def test_version_flag():
+    result = runner.invoke(app, ["--version"])
+    assert result.exit_code == 0
+    assert result.output.startswith("ej ")

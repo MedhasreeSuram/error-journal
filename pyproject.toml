@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -8,9 +8,38 @@ version = "0.1.0"
 description = "Run your code through ej and learn from your own mistakes."
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Medhasree Suram" }]
+keywords = ["cli", "debugging", "errors", "developer-tools", "students", "productivity"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Software Development :: Debuggers",
+]
 dependencies = [
     "typer>=0.12.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/MedhasreeSuram/error-journal"
+Repository = "https://github.com/MedhasreeSuram/error-journal"
+Issues = "https://github.com/MedhasreeSuram/error-journal/issues"
+
 [project.scripts]
 ej = "errorjournal.cli:main"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "scripts", "README.md", "LICENSE", "pyproject.toml"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

@@ -2,6 +2,7 @@ import sys
 import webbrowser
 from contextlib import closing
 from datetime import datetime
+from importlib import metadata
 from pathlib import Path
 from typing import Optional
 
@@ -14,6 +15,25 @@ from errorjournal.runner import run_and_log
 app = typer.Typer(add_completion=False, help="Error Journal: learn from your own mistakes.")
 
 KNOWN_SUBCOMMANDS = {"run", "log", "stats", "reparse", "dashboard", "tips"}
+
+
+def _version_callback(value: bool):
+    if value:
+        try:
+            version = metadata.version("errorjournal")
+        except metadata.PackageNotFoundError:
+            version = "unknown"
+        print(f"ej {version}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _root(
+    version: bool = typer.Option(
+        False, "--version", callback=_version_callback, is_eager=True, help="Show the version and exit."
+    ),
+):
+    pass
 
 
 @app.command("run", context_settings={"allow_extra_args": True, "ignore_unknown_options": True})
@@ -59,7 +79,8 @@ def stats_command():
     if not s["fix_times"]:
         print("  no fixed errors yet")
     for error_type, n, avg in s["fix_times"]:
-        print(f"  {error_type:<28} {n:>3} fixes   avg {stats.format_duration(avg)}")
+        noun = "fix" if n == 1 else "fixes"
+        print(f"  {error_type:<28} {n:>3} {noun:<5}  avg {stats.format_duration(avg)}")
     if s["unresolved"]:
         print(f"\n{s['unresolved']} file(s) still failing with no clean run since.")
 
@@ -101,6 +122,7 @@ def tips_command(
 
 
 def main():
+    # `ej python hw.py` means "run it": anything that isn't a subcommand or a flag.
     args = sys.argv[1:]
     if args and args[0] not in KNOWN_SUBCOMMANDS and not args[0].startswith("-"):
         sys.argv.insert(1, "run")

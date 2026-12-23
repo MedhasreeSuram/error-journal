@@ -1,4 +1,4 @@
-"""ej dashboard: one self-contained HTML page with charts of your error history."""
+"""`ej dashboard`: one self-contained HTML page with charts of your error history."""
 import json
 from collections import Counter
 from contextlib import closing
@@ -123,6 +123,7 @@ def collect(conn, now: datetime | None = None) -> dict:
 
 
 def render_html(data: dict) -> str:
+    # "</" would end the <script> block early, so escape it.
     payload = json.dumps(data).replace("</", "<\\/")
     return TEMPLATE.replace("__DATA__", payload)
 
@@ -239,7 +240,7 @@ const intTicks = { beginAtZero: true, ticks: { precision: 0 } };
 
 draw("c-top", "e-top", DATA.top_errors.labels.length > 0, {
   type: "bar",
-  data: { labels: DATA.top_errors.labels, datasets: [{ data: DATA.top_errors.counts, backgroundColor: ACCENT, maxBarThickness: 28}] },
+  data: { labels: DATA.top_errors.labels, datasets: [{ data: DATA.top_errors.counts, backgroundColor: ACCENT, maxBarThickness: 28 }] },
   options: { indexAxis: "y", plugins: noLegend, scales: { x: intTicks } }
 });
 

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "errorjournal"
-version = "0.1.0"
+version = "0.1.0rc1"
 description = "Run your code through ej and learn from your own mistakes."
 readme = "README.md"
 requires-python = ">=3.10"

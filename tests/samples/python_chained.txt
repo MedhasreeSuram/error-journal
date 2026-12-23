@@ -1,5 +1,5 @@
 Traceback (most recent call last):
-  File "C:\Users\suram\Documents\Georgia Tech\Projects\error-journal\scratch\chained.py", line 2, in <module>
+  File "C:\proj\scratch\chained.py", line 2, in <module>
     {}['x']
     ~~^^^^^
 KeyError: 'x'
@@ -7,6 +7,6 @@ KeyError: 'x'
 During handling of the above exception, another exception occurred:
 
 Traceback (most recent call last):
-  File "C:\Users\suram\Documents\Georgia Tech\Projects\error-journal\scratch\chained.py", line 4, in <module>
+  File "C:\proj\scratch\chained.py", line 4, in <module>
     raise ValueError('bad')
 ValueError: bad

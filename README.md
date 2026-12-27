@@ -107,7 +107,7 @@ EJ_DB=demo/journal.db ej dashboard -o demo/dashboard.html
 
 ## Future Improvements
 - Measure parser accuracy.
-- Make parsers pluggable and add a third language.
+- Make parsers pluggable and add a third language (C or C++ support).
 
 ## License
 

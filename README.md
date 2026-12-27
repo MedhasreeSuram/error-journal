@@ -105,6 +105,10 @@ python scripts/seed_demo.py
 EJ_DB=demo/journal.db ej dashboard -o demo/dashboard.html
 ```
 
+## Future Improvements
+- Measure parser accuracy.
+- Make parsers pluggable and add a third language.
+
 ## License
 
 MIT
